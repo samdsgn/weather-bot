@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.git/
+.gitignore
+.env
+data/
+*.db
+*.db-shm
+*.db-wal
+legacy/
+tests/
+Dockerfile
+docker-compose.yml
+README.md

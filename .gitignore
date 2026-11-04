@@ -1,0 +1,20 @@
+# secrets
+.env
+*.key
+*.pem
+
+# data / runtime
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# misc
+.DS_Store

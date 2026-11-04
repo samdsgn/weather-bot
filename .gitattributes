@@ -1,0 +1,5 @@
+# Нормализация переводов строк: в репозитории всегда LF (бот бежит в Linux-контейнере)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.db binary

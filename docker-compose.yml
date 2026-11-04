@@ -1,0 +1,16 @@
+services:
+  bot:
+    build: .
+    container_name: weather_bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+    environment:
+      DATA_DIR: /app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
