@@ -404,6 +404,7 @@ def kb_times() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(label, callback_data=f"ntime:{value}")]
         for label, value in NOTIFY_TIMES.items()
     ]
+    rows.append([InlineKeyboardButton("⏰ Своё время (ЧЧ:ММ)", callback_data="ntime:custom")])
     rows.append([InlineKeyboardButton("🔕 Отключить рассылку", callback_data="unsubscribe")])
     rows.append([InlineKeyboardButton("✅ Готово", callback_data="ndone")])
     return InlineKeyboardMarkup(rows)
@@ -611,6 +612,32 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
     _LAST_CITY_TS[chat_id] = now
 
+    if (context.user_data or {}).get("awaiting_time"):
+        text = message.text.strip()
+        try:
+            hour, minute = (int(p) for p in text.split(":"))
+            assert 0 <= hour <= 23 and 0 <= minute <= 59
+            hhmm = f"{hour:02d}:{minute:02d}"
+        except (ValueError, AssertionError):
+            await message.reply_text("Формат неверный. Введи время как ЧЧ:ММ, например 07:30.")
+            return
+        user = get_user(chat_id)
+        city = user.get("city")
+        if not city:
+            await message.reply_text("Сначала выбери город через /start.")
+            context.user_data.pop("awaiting_time", None)  # type: ignore[union-attr]
+            return
+        set_user(chat_id, notify=hhmm, subscribed=1)
+        schedule_job(context.application, chat_id, hhmm, city)
+        context.user_data.pop("awaiting_time", None)  # type: ignore[union-attr]
+        await message.reply_text(
+            f"✅ Готово! Каждый день в <b>{hhmm}</b> МСК пришлю погоду для города "
+            f"<b>{html.escape(city)}</b>.",
+            parse_mode=ParseMode.HTML,
+            reply_markup=kb_main(),
+        )
+        return
+
     if not (context.user_data or {}).get("awaiting_city"):
         await message.reply_text(
             TEXT_HINT, parse_mode=ParseMode.HTML, reply_markup=kb_main()
@@ -737,6 +764,14 @@ async def cb(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             parse_mode=ParseMode.HTML,
             reply_markup=kb_times(),
         )
+        return
+
+    if data == "ntime:custom":
+        await query.edit_message_text(
+            "⏰ Введи время рассылки в формате <b>ЧЧ:ММ</b> (МСК), например 07:30:",
+            parse_mode=ParseMode.HTML,
+        )
+        context.user_data["awaiting_time"] = True  # type: ignore[index]
         return
 
     if data.startswith("ntime:"):
